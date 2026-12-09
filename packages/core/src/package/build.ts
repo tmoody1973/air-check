@@ -57,13 +57,13 @@ export function describeIssue(i: DescriptionIssue): string {
  * a pasted tracklist, and the sources (when given) have the submit shape. Plain messages; empty when fine.
  */
 export function checkDescriptionChange(draft: PackageDraft, description: string, sources: unknown, privateTerms: string[]): string[] {
-  return [...descriptionProblems(description, draft.tracks.map((t) => t.title), privateTerms), ...checkSources(sources)];
+  return [...descriptionProblems(description, draft.tracks, privateTerms), ...checkSources(sources)];
 }
 
 /** A public description's problems in plain words: blank first (every path: submit, edit, revise, propose), then the checker's. */
-function descriptionProblems(text: string, trackTitles: string[], privateTerms: string[]): string[] {
+function descriptionProblems(text: string, tracks: Track[], privateTerms: string[]): string[] {
   if (!text.trim()) return ["description is empty"];
-  return checkDescription(text, { trackTitles, privateTerms }).map(describeIssue);
+  return checkDescription(text, { trackTitles: tracks.map((t) => t.title), artists: tracks.map((t) => t.artist), privateTerms }).map(describeIssue);
 }
 
 /** A tracklist's problems in the agent's and the Tracklist page's words: unreadable lines, then an empty hour. */
@@ -105,7 +105,7 @@ export function buildPackageDraft(input: AgentPackageInput, opts: { privateTerms
   });
   for (const lead of checkTitleArtists(leads, tracks)) problems.push(`title artist not in the tracklist: ${lead}`);
   for (const p of checkTags(input.tags)) problems.push(`tags: ${p}`);
-  problems.push(...descriptionProblems(input.description, tracks.map((t) => t.title), opts.privateTerms));
+  problems.push(...descriptionProblems(input.description, tracks, opts.privateTerms));
 
   problems.push(...checkSources(input.descriptionSources));
 

@@ -15,6 +15,22 @@ const TIME_RELATIVE = [
   /\bjust (?:dropped|released|announced)\b/gi,
 ];
 
+const APOSTROPHES = /[’‘`]/g;
+
+/**
+ * Dec 4, 2026: "Yesterday’s New Quintet" opened the Stones Throw special and every draft was refused for "Yesterday".
+ * The text with each multi-word tracklist artist name blanked, either apostrophe, any case. One-word names stay, so
+ * an artist called "Today" cannot excuse "out today".
+ */
+function withoutArtistNames(text: string, artists: string[]): string {
+  let out = text.replace(APOSTROPHES, "'");
+  for (const a of artists) {
+    const name = a.replace(APOSTROPHES, "'").trim();
+    if (/\s/.test(name)) out = out.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), " ");
+  }
+  return out;
+}
+
 export type DescriptionIssue =
   | { kind: "too-long"; length: number }
   | { kind: "too-short"; length: number }
@@ -25,14 +41,15 @@ export type DescriptionIssue =
 /** Public-description rules from skills/rlr-description-safety. Returns every problem found. */
 export function checkDescription(
   text: string,
-  opts: { trackTitles: string[]; privateTerms: string[] },
+  opts: { trackTitles: string[]; privateTerms: string[]; artists?: string[] },
 ): DescriptionIssue[] {
   const issues: DescriptionIssue[] = [];
   const length = [...text].length;
   if (length > MAX_DESCRIPTION) issues.push({ kind: "too-long", length });
   if (text.trim() && length < MIN_DESCRIPTION) issues.push({ kind: "too-short", length }); // blank has its own message
+  const scan = withoutArtistNames(text, opts.artists ?? []);
   for (const re of TIME_RELATIVE)
-    for (const m of text.matchAll(re)) issues.push({ kind: "time-relative", phrase: m[0] });
+    for (const m of scan.matchAll(re)) issues.push({ kind: "time-relative", phrase: m[0] });
   const lower = text.toLowerCase();
   const titles = [...new Set(opts.trackTitles.filter((t) => t.length >= MIN_TITLE_LENGTH))].filter((t) =>
     lower.includes(t.toLowerCase()),

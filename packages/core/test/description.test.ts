@@ -57,3 +57,14 @@ test("a placeholder description is refused; blank is left to its own message (No
   expect(checkDescription("   ", opts()).some((i) => i.kind === "too-short")).toBe(false);
   expect(checkDescription("x".repeat(200), opts()).some((i) => i.kind === "too-short")).toBe(false);
 });
+
+// Dec 4, 2026: the Stones Throw special opened with "Yesterday’s New Quintet" and every draft was refused.
+test("a time word inside a tracklist artist's name is not a time-relative phrase", () => {
+  const o = { ...opts(), artists: ["Yesterday’s New Quintet", "Madvillain"] };
+  for (const name of ["Yesterday’s New Quintet", "Yesterday's New Quintet", "YESTERDAY'S NEW QUINTET"])
+    expect(checkDescription(`${golden} ${name} opens the hour.`, o).filter((i) => i.kind === "time-relative")).toEqual([]);
+  // The name does not excuse a real time phrase next to it, and a one-word artist name excuses nothing.
+  expect(checkDescription(`${golden} Yesterday’s New Quintet, out today.`, o).some((i) => i.kind === "time-relative")).toBe(true);
+  expect(checkDescription(`${golden} Out today.`, { ...opts(), artists: ["Today"] }).some((i) => i.kind === "time-relative")).toBe(true);
+  expect(checkDescription(`${golden} Yesterday’s New Quintet opens.`, opts()).some((i) => i.kind === "time-relative")).toBe(true);
+});

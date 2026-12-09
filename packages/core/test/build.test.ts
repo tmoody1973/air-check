@@ -169,3 +169,23 @@ describe("an empty description", () => {
     expect(checkDescriptionChange(goldenDraft(), "Warm, patient soul from start to finish: a two-hour set that moves from spiritual jazz through broken beat and into late-night electronics, with deep cuts from Milwaukee crate-diggers and new records from London, Lagos and Los Angeles.", undefined, [])).toEqual([]);
   });
 });
+
+// Dec 4, 2026 (Stones Throw special): Madlib is behind four acts in the tracklist but is never credited by name.
+describe("an alias show", () => {
+  const tracklistText = [
+    "HOUR 1", "Yesterday’s New Quintet - “Sunrays”", "Kiefer – \"Superhero\"", "Eddie Chacon – \"Holy Hell\"",
+    "HOUR 2", "Peanut Butter Wolf - “Move” feat. Charizma", "J Dilla – \"Lightworks\"", "Madvillain – \"All Caps\"", "Quasimoto - “Goodmorning Sunshine”",
+  ].join("\n");
+  const description = `${goldenDescription()} Yesterday's New Quintet opens the first hour.`;
+  const leads = ["Yesterday's New Quintet", "Kiefer", "J Dilla", "Madvillain"];
+
+  test("naming an artist whose name holds a time word is accepted", () => {
+    const r = buildPackageDraft(input({ showDate: "2026-12-04", tracklistText, leads, description }), opts);
+    expect(r).toMatchObject({ ok: true });
+  });
+
+  test("the person behind the aliases is still refused as a title artist", () => {
+    const r = buildPackageDraft(input({ showDate: "2026-12-04", tracklistText, leads: ["Madlib", "Kiefer", "J Dilla", "Madvillain"], description }), opts);
+    expect(r).toMatchObject({ ok: false, problems: ["title artist not in the tracklist: Madlib"] });
+  });
+});

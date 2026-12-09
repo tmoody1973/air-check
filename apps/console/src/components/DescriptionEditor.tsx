@@ -24,7 +24,7 @@ export function DescriptionEditor({ draft, onSave }: { draft: PackageDraft; onSa
   const [note, setNote] = useState<Note | null>(null);
   const id = useId();
   const editing = text !== null && !!onSave;
-  const issues = editing ? checkDescription(text, { trackTitles: draft.tracks.map((t) => t.title), privateTerms: [] }).map(describeIssue) : [];
+  const issues = editing ? checkDescription(text, { trackTitles: draft.tracks.map((t) => t.title), artists: draft.tracks.map((t) => t.artist), privateTerms: [] }).map(describeIssue) : [];
   const busy = note?.tone === "busy";
   const n = codePoints(text ?? draft.description);
 
